@@ -66,7 +66,7 @@ public final class MainActivity extends Activity {
         } catch (PackageManager.NameNotFoundException e) {
             throw new IllegalStateException(e);
         }
-        page.addView(header(installed.versionCode));
+        page.addView(header(installed.versionCode, installed.versionName));
 
         updateStatus = label("", 14, MUTED, false);
         updateStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -86,15 +86,9 @@ public final class MainActivity extends Activity {
             add(page, label("Не удалось открыть урок.", 16, MUTED, false), 24);
         }
 
-        Button ideas = button("Предложить улучшение ↗", GREEN, MINT);
-        ideas.setOnClickListener(v -> openIdeas());
-        add(page, ideas, 20);
-        TextView version = label("Версия " + installed.versionName, 13, MUTED, false);
-        version.setGravity(Gravity.CENTER);
-        add(page, version, 10);
     }
 
-    private LinearLayout header(int versionCode) {
+    private LinearLayout header(int versionCode, String versionName) {
         LinearLayout header = column();
         header.setBackground(background(GREEN, 26));
         header.setPadding(dp(20), dp(20), dp(20), dp(21));
@@ -107,6 +101,7 @@ public final class MainActivity extends Activity {
         header.addView(top);
         add(header, label("Seasons", 40, Color.WHITE, true), 10);
         add(header, label("Времена года", 18, MINT, false), 3);
+        add(header, label("Версия " + versionName, 13, MINT, false), 8);
         return header;
     }
 
@@ -232,15 +227,6 @@ public final class MainActivity extends Activity {
         outState.putInt("question", question);
         outState.putBoolean("awaitingInstallPermission", awaitingInstallPermission);
         super.onSaveInstanceState(outState);
-    }
-
-    private void openIdeas() {
-        Intent ideas = new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.REPO_URL + "/issues/new"));
-        try {
-            startActivity(ideas);
-        } catch (ActivityNotFoundException e) {
-            status("Открой dirg9876/seasons-english → Issues в браузере.");
-        }
     }
 
     private void status(String message) {
