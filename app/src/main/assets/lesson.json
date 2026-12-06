@@ -1,0 +1,26 @@
+[
+  {
+    "word": "Spring",
+    "translation": "весна",
+    "example": "Flowers bloom in spring.",
+    "exampleTranslation": "Весной цветут цветы."
+  },
+  {
+    "word": "Summer",
+    "translation": "лето",
+    "example": "It is hot in summer.",
+    "exampleTranslation": "Летом жарко."
+  },
+  {
+    "word": "Autumn",
+    "translation": "осень",
+    "example": "Leaves fall in autumn.",
+    "exampleTranslation": "Осенью опадают листья."
+  },
+  {
+    "word": "Winter",
+    "translation": "зима",
+    "example": "It often snows in winter.",
+    "exampleTranslation": "Зимой часто идёт снег."
+  }
+]

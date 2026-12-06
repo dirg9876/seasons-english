@@ -1,0 +1,58 @@
+name: Publish Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seasons-android-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build signed APK
+        env:
+          SEASONS_KEYSTORE_B64: ${{ secrets.SEASONS_KEYSTORE_B64 }}
+          SEASONS_KEY_PASSWORD: ${{ secrets.SEASONS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SEASONS_KEYSTORE_B64:?Missing signing key}" "${SEASONS_KEY_PASSWORD:?Missing signing password}"
+          umask 077
+          keystore="$RUNNER_TEMP/seasons-signing.p12"
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$SEASONS_KEYSTORE_B64" | base64 --decode > "$keystore"
+          python3 build_apk.py --keystore "$keystore" --version "1.0.$GITHUB_RUN_NUMBER" --code "$((100 + GITHUB_RUN_NUMBER))"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          tag="v1.0.$GITHUB_RUN_NUMBER"
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$DEFAULT_BRANCH" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo 'A newer revision of the default branch is available.'
+            exit 0
+          fi
+          if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)" == false ]]; then
+            echo "Release $tag is already published."
+            exit 0
+          fi
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Seasons ${tag#v}" --notes 'Установи APK или нажми Updates в Seasons.'
+          fi
+          gh release upload "$tag" build/seasons-english.apk build/update.json --clobber
+          gh release edit "$tag" --draft=false --latest
