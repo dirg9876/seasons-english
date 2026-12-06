@@ -45,17 +45,40 @@ final class Updates {
     }
 
     static Release latest() throws Exception {
-        URL url = new URL(REPO_URL + "/releases/latest/download/update.json");
+        String nonce = "?check=" + System.currentTimeMillis();
+        String tag = null;
+        try {
+            JSONObject info = readJson(new URL(
+                    "https://api.github.com/repos/dirg9876/seasons-english/releases/latest" + nonce),
+                    262144);
+            String candidate = info.getString("tag_name");
+            if (!candidate.matches("v[0-9]+\\.[0-9]+\\.[0-9]+")) {
+                throw new IOException("Invalid release tag");
+            }
+            tag = candidate;
+        } catch (Exception e) {
+            android.util.Log.w("SeasonsUpdates", "Release API unavailable; using direct metadata", e);
+        }
+        String path = tag == null ? "/releases/latest/download/update.json"
+                : "/releases/download/" + tag + "/update.json";
+        Release release = new Release(readJson(new URL(REPO_URL + path + nonce), 8192));
+        if (tag != null && !tag.equals("v" + release.versionName)) {
+            throw new IOException("Release tag does not match update metadata");
+        }
+        return release;
+    }
+
+    private static JSONObject readJson(URL url, int maxBytes) throws Exception {
         HttpURLConnection connection = open(url);
         try (InputStream input = connection.getInputStream()) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[1024];
+            byte[] buffer = new byte[4096];
             int count;
             while ((count = input.read(buffer)) != -1) {
-                if (output.size() + count > 8192) throw new IOException("Invalid update metadata size");
+                if (output.size() + count > maxBytes) throw new IOException("Invalid response size");
                 output.write(buffer, 0, count);
             }
-            return new Release(new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8)));
+            return new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
         } finally {
             connection.disconnect();
         }
@@ -112,12 +135,20 @@ final class Updates {
         for (int attempt = 0; attempt < 6; attempt++) {
             String host = url.getHost();
             if (!"https".equals(url.getProtocol()) || !("github.com".equals(host)
+                    || "api.github.com".equals(host)
                     || "release-assets.githubusercontent.com".equals(host)
                     || "objects.githubusercontent.com".equals(host))) {
                 throw new IOException("Unexpected GitHub download URL");
             }
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0");
+            connection.setRequestProperty("Pragma", "no-cache");
+            connection.setRequestProperty("User-Agent", "Seasons-English-Android");
+            if ("api.github.com".equals(host)) {
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+            }
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(20000);
             int status;
