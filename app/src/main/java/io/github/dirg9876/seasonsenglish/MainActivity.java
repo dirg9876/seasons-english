@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
         updateButton.setOnClickListener(v -> checkForUpdate(versionCode));
         top.addView(updateButton, new LinearLayout.LayoutParams(-2, -2));
         header.addView(top);
+        add(header, label("Приложение для Кати", 17, MINT, true), 6);
         add(header, label("Seasons", 40, Color.WHITE, true), 10);
         add(header, label("Времена года", 18, MINT, false), 3);
         add(header, label("Версия " + versionName, 13, MINT, false), 8);
