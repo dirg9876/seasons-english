@@ -20,35 +20,20 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-
 public final class MainActivity extends Activity {
     private static final int PAPER = 0xfff6f5ed;
-    private static final int INK = 0xff172c24;
     private static final int MUTED = 0xff4c5f55;
     private static final int GREEN = 0xff16392e;
     private static final int MINT = 0xffd9edca;
-    private static final int[] SEASON_COLORS = {0xffe6f0dc, 0xffffefc7, 0xfff7e1d4, 0xffe0edf1};
     private static final int INSTALL_SETTINGS = 1;
 
-    private JSONArray lesson;
-    private int question = 2;
     private boolean awaitingInstallPermission;
     private Button updateButton;
     private TextView updateStatus;
-    private LinearLayout quiz;
 
     @Override public void onCreate(Bundle savedState) {
         super.onCreate(savedState);
         if (savedState != null) {
-            question = savedState.getInt("question", question);
             awaitingInstallPermission = savedState.getBoolean("awaitingInstallPermission");
         }
 
@@ -73,20 +58,6 @@ public final class MainActivity extends Activity {
         updateStatus.setVisibility(View.GONE);
         add(page, updateStatus, 12);
 
-        try {
-            lesson = readLesson();
-            add(page, label("Seasons · Времена года", 23, INK, true), 24);
-            add(page, label("Слова и примеры", 18, MUTED, true), 8);
-            for (int i = 0; i < lesson.length(); i++) {
-                add(page, seasonCard(lesson.getJSONObject(i), SEASON_COLORS[i]), 10);
-            }
-            quiz = column();
-            add(page, quiz, 24);
-            showQuestion();
-        } catch (IOException | JSONException e) {
-            add(page, label("Не удалось открыть урок.", 16, MUTED, false), 24);
-        }
-
     }
 
     private LinearLayout header(int versionCode, String versionName) {
@@ -105,62 +76,6 @@ public final class MainActivity extends Activity {
         add(header, label("Повторяем и закрепляем знания", 16, MINT, false), 3);
         add(header, label("Версия " + versionName, 13, MINT, false), 8);
         return header;
-    }
-
-    private JSONArray readLesson() throws IOException, JSONException {
-        try (InputStream source = getAssets().open("lesson.json")) {
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[4096];
-            int count;
-            while ((count = source.read(chunk)) != -1) buffer.write(chunk, 0, count);
-            return new JSONArray(new String(buffer.toByteArray(), StandardCharsets.UTF_8));
-        }
-    }
-
-    private LinearLayout seasonCard(JSONObject season, int color) throws JSONException {
-        LinearLayout card = column();
-        card.setBackground(background(color, 18));
-        card.setPadding(dp(16), dp(13), dp(16), dp(14));
-        card.addView(label(season.getString("word") + " · " + season.getString("translation"), 22, INK, true));
-        add(card, label(season.getString("example"), 16, INK, false), 6);
-        add(card, label(season.getString("exampleTranslation"), 14, MUTED, false), 2);
-        return card;
-    }
-
-    private void showQuestion() {
-        quiz.removeAllViews();
-        quiz.addView(label("Проверь себя", 21, INK, true));
-        JSONObject season = lesson.optJSONObject(question);
-        add(quiz, label("Как по-английски «" + season.optString("translation") + "»?", 16, INK, false), 8);
-        TextView feedback = label("", 15, GREEN, true);
-        feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        Button next = button("Следующий вопрос", Color.WHITE, GREEN);
-        next.setVisibility(View.GONE);
-        next.setOnClickListener(v -> {
-            question = (question + 1) % lesson.length();
-            showQuestion();
-        });
-        LinearLayout choices = column();
-        for (int i = 0; i < lesson.length(); i++) {
-            Button option = button(lesson.optJSONObject(i).optString("word"), INK, Color.WHITE);
-            boolean correct = i == question;
-            option.setOnClickListener(v -> {
-                feedback.setText(correct ? "Правильно!" : "Попробуй ещё раз.");
-                feedback.setVisibility(View.VISIBLE);
-                if (correct) {
-                    for (int item = 0; item < choices.getChildCount(); item++) {
-                        choices.getChildAt(item).setEnabled(false);
-                    }
-                    option.setBackground(buttonBackground(MINT));
-                    next.setVisibility(View.VISIBLE);
-                }
-            });
-            add(choices, option, 6);
-        }
-        add(quiz, choices, 4);
-        feedback.setVisibility(View.GONE);
-        add(quiz, feedback, 8);
-        add(quiz, next, 10);
     }
 
     private void checkForUpdate(int installedCode) {
@@ -226,7 +141,6 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
-        outState.putInt("question", question);
         outState.putBoolean("awaitingInstallPermission", awaitingInstallPermission);
         super.onSaveInstanceState(outState);
     }

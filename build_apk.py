@@ -1,4 +1,4 @@
-"""Build and sign Seasons using the Android SDK, JDK 17 and Python 3."""
+"""Build and sign Kate's Knowledge Box using the Android SDK, JDK 17 and Python 3."""
 
 import argparse
 import hashlib
@@ -21,22 +21,6 @@ def run(*command):
     subprocess.run([str(part) for part in command], check=True)
 
 
-def validate_lesson():
-    path = APP / "assets" / "lesson.json"
-    items = json.loads(path.read_text(encoding="utf-8-sig"))
-    expected_words = ["spring", "summer", "autumn", "winter"]
-    if not isinstance(items, list) or len(items) != len(expected_words):
-        raise SystemExit("lesson.json должен содержать четыре карточки Seasons.")
-    for item, word in zip(items, expected_words):
-        fields = ("word", "translation", "example", "exampleTranslation")
-        if not isinstance(item, dict) or any(
-            not isinstance(item.get(field), str) or not item[field].strip() for field in fields
-        ):
-            raise SystemExit(f"Заполни поля карточки {word} в lesson.json.")
-        if item["word"].strip().lower() != word:
-            raise SystemExit("В lesson.json порядок карточек: Spring, Summer, Autumn, Winter.")
-
-
 def build(sdk, keystore, version, code):
     android_jar = sdk / "platforms" / "android-35" / "android.jar"
     tools = sdk / "build-tools" / "35.0.0"
@@ -49,7 +33,6 @@ def build(sdk, keystore, version, code):
     for path in (android_jar, aapt, zipalign, apksigner, d8, keystore):
         if not path.is_file():
             raise SystemExit(f"Файл сборки не найден: {path}")
-    validate_lesson()
     OUTPUT.mkdir(exist_ok=True)
 
     with TemporaryDirectory(dir=OUTPUT) as temp:
@@ -63,9 +46,10 @@ def build(sdk, keystore, version, code):
         signed = work / APK_NAME
 
         run(aapt, "compile", "--dir", APP / "res", "-o", resources)
+        asset_args = ["-A", APP / "assets"] if (APP / "assets").is_dir() else []
         run(aapt, "link", "-o", unsigned, "-I", android_jar, "--manifest", APP / "AndroidManifest.xml",
             "--min-sdk-version", 26, "--target-sdk-version", 35, "--version-code", code,
-            "--version-name", version, "-A", APP / "assets", resources)
+            "--version-name", version, *asset_args, resources)
         sources = sorted((APP / "java").rglob("*.java"))
         run("javac", "--release", 8, "-encoding", "UTF-8", "-classpath", android_jar, "-d", classes, *sources)
         run(d8, "--release", "--min-api", 26, "--lib", android_jar, "--output", dex,
@@ -87,15 +71,11 @@ def build(sdk, keystore, version, code):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--validate-lesson", action="store_true")
     parser.add_argument("--sdk", type=Path, default=os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT"))
     parser.add_argument("--keystore", type=Path)
     parser.add_argument("--version")
     parser.add_argument("--code", type=int)
     args = parser.parse_args()
-    if args.validate_lesson:
-        validate_lesson()
-        return
     if args.sdk is None or args.keystore is None or not os.environ.get("SEASONS_KEY_PASSWORD"):
         parser.error("Для сборки нужны --sdk (или ANDROID_HOME), --keystore и SEASONS_KEY_PASSWORD.")
     if not args.version or not re.fullmatch(r"\d+\.\d+\.\d+", args.version) or not args.code or args.code < 1:
