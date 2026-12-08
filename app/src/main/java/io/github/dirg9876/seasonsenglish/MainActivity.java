@@ -75,7 +75,8 @@ public final class MainActivity extends Activity {
 
         try {
             lesson = readLesson();
-            add(page, label("Слова и примеры", 21, INK, true), 24);
+            add(page, label("Seasons · Времена года", 23, INK, true), 24);
+            add(page, label("Слова и примеры", 18, MUTED, true), 8);
             for (int i = 0; i < lesson.length(); i++) {
                 add(page, seasonCard(lesson.getJSONObject(i), SEASON_COLORS[i]), 10);
             }
@@ -100,8 +101,8 @@ public final class MainActivity extends Activity {
         top.addView(updateButton, new LinearLayout.LayoutParams(-2, -2));
         header.addView(top);
         add(header, label("Приложение для Кати", 17, MINT, true), 6);
-        add(header, label("Seasons", 40, Color.WHITE, true), 10);
-        add(header, label("Времена года", 18, MINT, false), 3);
+        add(header, label("Kate's Knowledge Box", 32, Color.WHITE, true), 10);
+        add(header, label("Повторяем и закрепляем знания", 16, MINT, false), 3);
         add(header, label("Версия " + versionName, 13, MINT, false), 8);
         return header;
     }
@@ -195,7 +196,7 @@ public final class MainActivity extends Activity {
     private void requestInstall() {
         try {
             if (!getPackageManager().canRequestPackageInstalls()) {
-                status("Разреши установку приложений из Seasons в настройках Android.");
+                status("Разреши установку приложений из Kate's Knowledge Box в настройках Android.");
                 Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.fromParts("package", getPackageName(), null));
                 awaitingInstallPermission = true;

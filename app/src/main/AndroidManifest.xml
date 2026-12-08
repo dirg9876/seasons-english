@@ -7,7 +7,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_seasons"
-        android:label="Seasons"
+        android:label="Kate\'s Knowledge Box"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
