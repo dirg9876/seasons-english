@@ -1,6 +1,7 @@
 package io.github.dirg9876.seasonsenglish;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -63,7 +64,21 @@ public final class ProfessionsActivity extends Activity {
     }
 
     private void populateContent(LinearLayout content) {
-        // Reserved for the upcoming Professions learning materials.
+        Button flashcards = new Button(this);
+        flashcards.setText("Flashcards");
+        flashcards.setAllCaps(false);
+        flashcards.setTextSize(26);
+        flashcards.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        flashcards.setTextColor(GREEN);
+        flashcards.setMinHeight(dp(96));
+        flashcards.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        flashcards.setPadding(dp(20), dp(18), dp(20), dp(18));
+        GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(dp(14));
+        fill.setColor(MINT);
+        flashcards.setBackground(new RippleDrawable(ColorStateList.valueOf(0x28256451), fill, null));
+        flashcards.setOnClickListener(v -> startActivity(new Intent(this, FlashcardsActivity.class)));
+        content.addView(flashcards, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private int dp(int value) {
