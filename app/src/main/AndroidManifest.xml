@@ -19,6 +19,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ProfessionsActivity"
+            android:exported="false" />
         <provider
             android:name=".UpdateProvider"
             android:authorities="io.github.dirg9876.seasonsenglish.update"

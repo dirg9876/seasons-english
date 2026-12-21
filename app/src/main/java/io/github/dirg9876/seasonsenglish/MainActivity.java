@@ -58,6 +58,19 @@ public final class MainActivity extends Activity {
         updateStatus.setVisibility(View.GONE);
         add(page, updateStatus, 12);
 
+        add(page, label("Темы", 22, GREEN, true), 24);
+        addTopicCard(page, "Professions", ProfessionsActivity.class);
+    }
+
+    private void addTopicCard(LinearLayout page, String title, Class<? extends Activity> activity) {
+        Button card = button(title, GREEN, MINT);
+        card.setTextSize(26);
+        card.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        card.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        card.setMinHeight(dp(100));
+        card.setPadding(dp(20), dp(18), dp(20), dp(18));
+        card.setOnClickListener(v -> startActivity(new Intent(this, activity)));
+        add(page, card, 12);
     }
 
     private LinearLayout header(int versionCode, String versionName) {
